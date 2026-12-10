@@ -46,13 +46,13 @@ def _(pl):
 
 @app.cell
 def _(df, pl):
-    df.select(pl.col('timestamp').min())
+    df.select(pl.col("timestamp").min())
     return
 
 
 @app.cell
 def _(df, pl):
-    df.select(pl.col('timestamp').max())
+    df.select(pl.col("timestamp").max())
     return
 
 
@@ -480,6 +480,295 @@ def _(df, hraje_jen_na_silvestra, pl):
     df.filter(pl.col("track_id").is_in(hraje_jen_na_silvestra)).group_by(
         ["interpret", "track"]
     ).len().sort(by="len", descending=True)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Koledy a Rybovka
+    """)
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(pl.col("pisen").str.contains("(?i)mše vánoční"))
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(pl.col("pisen").str.contains("(?i)narodil se")).group_by(
+        "interpret"
+    ).len()
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(pl.col("pisen").str.contains("(?i)rolničky"))
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(pl.col("pisen").str.contains("(?i)nesem vám")).group_by(
+        "interpret"
+    ).len()
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(pl.col("pisen").str.contains("(?i)půjdem spolu do")).group_by(
+        "interpret"
+    ).len()
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(pl.col("pisen").str.contains("(?i)večer nastal")).group_by(
+        "interpret"
+    ).len()
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(pl.col("pisen").str.contains("(?i)pásli ovce")).group_by(
+        "interpret"
+    ).len()
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(pl.col("pisen").str.contains("(?i)nacht"))
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(pl.col("pisen").str.contains("(?i)tichá noc")).group_by(
+        "interpret"
+    ).len().sort(by="len", descending=True)
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(
+        pl.col("pisen")
+        .str.to_lowercase()
+        .str.contains_any(
+            [
+                "vám noviny",
+                "spolu do betlé",
+                "večer nastal",
+                "tichá noc",
+                "vánoční hody",
+                "ovce valaši",
+                "jak jsi krásné",
+                "vánoce přicházejí",
+                "rolničky",
+            ]
+        )
+    ).group_by(
+        [
+            pl.col("timestamp").dt.month().alias("mesic"),
+            pl.col("timestamp").dt.day().alias("den"),
+        ]
+    ).len().sort(by=["mesic", "den"])
+    return
+
+
+@app.cell
+def _(df, pl, vyber):
+    df.filter(
+        pl.col("pisen")
+        .str.to_lowercase()
+        .str.contains_any(vyber.select(pl.col("pisen")).to_series().to_list())
+    ).group_by(
+        [
+            pl.col("timestamp").dt.month().alias("mesic"),
+            pl.col("timestamp").dt.day().alias("den"),
+        ]
+    ).len().sort(by=["mesic", "den"])
+    return
+
+
+@app.cell
+def _(df, pl, vyber):
+    df.filter(
+        pl.col("pisen")
+        .str.to_lowercase()
+        .str.contains_any(vyber.select(pl.col("pisen")).to_series().to_list())
+    ).filter(pl.col("timestamp").dt.month().is_between(3, 10))
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(
+        pl.col("pisen").str.to_lowercase().str.ends_with("půlnoční")
+    ).filter(pl.col("timestamp").dt.month().is_between(3, 10))
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(
+        pl.col("pisen").str.to_lowercase().str.ends_with("ryba rybě")
+    ).filter(pl.col("timestamp").dt.month().is_between(3, 10))
+    return
+
+
+@app.cell
+def _(df, pl):
+    df.filter(
+        pl.col("pisen").str.to_lowercase().str.ends_with("medvídek")
+    ).filter(pl.col("timestamp").dt.month().is_between(3, 10))
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Graf rok
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Pozor na přestupné roky!
+    """)
+    return
+
+
+@app.cell
+def _(vyber):
+    vyber
+    return
+
+
+@app.cell
+def _(df):
+    df
+    return
+
+
+@app.cell
+def _():
+    zajima_nas = [
+        "ewa farna: vánoce na míru",
+        "mariah carey: all i want for christmas is you",
+        "václav neckář, umakart: půlnoční",
+        "wham: last christmas",
+        "lucie: medvídek",
+        "janek ledecký: ryba rybě",
+        "kryštof, karel gott: vánoční",
+        "dean martin: let it snow! let it snow! let it snow!",
+        "band aid: do they know it's christmas",
+        "marek ztracený, hana zagorová: vánoce jako dřív",
+    ]
+
+    len(zajima_nas)
+    return (zajima_nas,)
+
+
+@app.cell
+def _(df, ordinal_to_czech_date, pl, zajima_nas):
+    do_grafu_prehravani = (
+        df.with_columns(
+            pl.col("timestamp").dt.year().alias("rok"),
+            pl.col("timestamp").dt.ordinal_day().alias("den")
+        ).with_columns(
+            pl.when((pl.col("rok") == 2024) & (pl.col("den") > 49)).then(pl.col('den') - 1).otherwise(pl.col('den')).alias('den')
+        ).filter(pl.col("pisen").is_in(zajima_nas))
+        .group_by(["pisen","den"])
+        .len()
+        .sort(by="den")
+        .with_columns(pl.col("den").map_elements(ordinal_to_czech_date).alias("datum"))
+    ).join(
+        pl.read_json('data/vanoce26/vanocni_pisne_spravne_cases.json'), how='left', left_on='pisen', right_on='upraveno'
+    ).drop('pisen').rename({'orig':'pisen'})
+
+    do_grafu_prehravani
+    return (do_grafu_prehravani,)
+
+
+@app.cell
+def _():
+    from datetime import date, timedelta
+
+    CZECH_MONTHS = (
+        "",
+        "ledna",
+        "února",
+        "března",
+        "dubna",
+        "května",
+        "června",
+        "července",
+        "srpna",
+        "září",
+        "října",
+        "listopadu",
+        "prosince",
+    )
+
+
+    def ordinal_to_czech_date(ordinal_day: int) -> str:
+        if not 1 <= ordinal_day <= 365:
+            raise ValueError("ordinal_day must be between 1 and 365")
+
+        d = date(2023, 1, 1) + timedelta(days=ordinal_day - 1)
+        return f"{d.day}. {CZECH_MONTHS[d.month]}"
+
+
+    print(ordinal_to_czech_date(1))  # "1. ledna"
+    print(ordinal_to_czech_date(60))  # "1. března"
+    return (ordinal_to_czech_date,)
+
+
+@app.cell
+def _(alt, do_grafu_prehravani):
+    alt.Chart(do_grafu_prehravani, width=800).mark_point().encode(
+        alt.X("timestamp:Q"), alt.Y("pisen:N"), alt.Size("len:Q")
+    )
+    return
+
+
+@app.cell
+def _(do_grafu_prehravani):
+    do_grafu_prehravani
+    return
+
+
+@app.cell
+def _(alt, do_grafu_prehravani, pl):
+    alt.Chart(
+        do_grafu_prehravani.filter(pl.col("den") > 303), width=600
+    ).mark_point().encode(
+        alt.X("datum:O", sort=alt.EncodingSortField(field="den", op="min")),
+        alt.Y("pisen:N"),
+        alt.Size("len:Q"),
+    )
+    return
+
+
+@app.cell
+def _():
+    return
+
+
+@app.cell
+def _(do_grafu_prehravani):
+    do_grafu_prehravani.write_json("../rozstrel-vanocnich-pisni/podklady-pro-graf.json")
     return
 
 
